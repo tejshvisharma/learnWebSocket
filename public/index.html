@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tick Check Boxes</title>
+</head>
+<body>
+    <div id="checkbox-container">
+
+    </div>
+</body>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const checkboxes = new Array(1000).fill(false);
+
+    const checkBoxContainer = document.getElementById('checkbox-container');
+    checkboxes.forEach((checked, index) => {
+        const checkbox = document.createElement('input');
+        checkbox.id = `checkbox-${index}`;
+        checkbox.type = 'checkbox';
+        checkbox.checked = checked;
+        checkbox.addEventListener('change', (e) => {
+            console.log(e.target.checked);
+            socket.emit('checkbox-changed', ({idx: index, checked: e.target.checked}));
+        });
+        checkBoxContainer.appendChild(checkbox);
+    });
+    async function stateUpdate() {
+        const response = await fetch('/state', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        const data = await response.json();
+        if(data.state){
+            data.state.forEach((checked, index) => {
+                const checkbox = document.getElementById(`checkbox-${index}`);
+                checkbox.checked = checked;
+            })
+        };
+    }
+    const socket = io();
+    socket.on('connect', () => {
+        console.log('Connected to server');
+
+    });
+    socket.on('disconnect', () => {
+        console.log('Disconnected from server');
+    });
+    socket.on('message', (message) => {
+        console.log('Received message:', message);
+    });
+    socket.on('checkbox-changed', () => {
+       stateUpdate();
+    })
+    stateUpdate();
+</script>
+</html>
